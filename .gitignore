@@ -1,0 +1,13 @@
+.env*
+!.env.example
+node_modules
+.next
+.vercel
+.scratch/
+.gemini/
+.surfpool/
+tsconfig.tsbuildinfo
+next-env.d.ts
+*.keypair
+*-keypair.json
+id.json
