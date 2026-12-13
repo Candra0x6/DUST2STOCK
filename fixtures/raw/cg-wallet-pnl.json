@@ -1,0 +1,19 @@
+{
+  "endpoint": "GET /onchain/wallets/Bv35b964aQLuHiHHMpKxjUwQ2WMGVF4R3LpCpjeYfiLY/pnl?networks=solana",
+  "host": "api.coingecko.com",
+  "status": 401,
+  "ok": false,
+  "rateLimitHeaders": {
+    "cache-control": "no-cache",
+    "cf-cache-status": "EXPIRED",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 13 Dec 2026 12:20:31 GMT"
+  },
+  "body": {
+    "status": {
+      "timestamp": "2026-12-13T12:20:30.905Z",
+      "error_code": 401,
+      "error_message": "This request is exclusive to Analyst plan or above subscribers only. Upgrade to Analyst plan or above to access: https://www.coingecko.com/en/api/pricing."
+    }
+  }
+}

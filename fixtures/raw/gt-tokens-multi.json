@@ -1,0 +1,146 @@
+{
+  "endpoint": "GET (GeckoTerminal public) /networks/solana/tokens/multi/{SPYx,GLDx,NVDAx,BONK}",
+  "host": "api.geckoterminal.com",
+  "status": 200,
+  "ok": true,
+  "rateLimitHeaders": {
+    "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+    "cf-cache-status": "REVALIDATED",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 13 Dec 2026 12:21:10 GMT"
+  },
+  "body": {
+    "data": [
+      {
+        "id": "solana_XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+        "type": "token",
+        "attributes": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "name": "SP500 xStock",
+          "symbol": "SPYx",
+          "decimals": 8,
+          "image_url": "https://coin-images.coingecko.com/coins/images/66695/large/Ticker_SPX__Company_Name_SP500__size_200x200_2x.png?1750266819",
+          "coingecko_coin_id": "sp500-xstock",
+          "total_supply": "9523025384379.0",
+          "normalized_total_supply": "95230.25384379",
+          "price_usd": "716.6156246243",
+          "fdv_usd": "68243487.8413991",
+          "total_reserve_in_usd": "2640083.40460443851317841444",
+          "volume_usd": {
+            "h24": "1291391.26001671"
+          },
+          "market_cap_usd": "82410423.3037854"
+        },
+        "relationships": {
+          "top_pools": {
+            "data": [
+              {
+                "id": "solana_6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+                "type": "pool"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "solana_Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+        "type": "token",
+        "attributes": {
+          "address": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+          "name": "Gold xStock",
+          "symbol": "GLDx",
+          "decimals": 8,
+          "image_url": "https://coin-images.coingecko.com/coins/images/66699/large/Ticker_GLD__Company_Name_Gold__size_200x200_2x.png?1750267259",
+          "coingecko_coin_id": "gold-xstock",
+          "total_supply": "11626494215342.0",
+          "normalized_total_supply": "116264.94215342",
+          "price_usd": "342.4847765518",
+          "fdv_usd": "39818972.734221",
+          "total_reserve_in_usd": "956038.45870747235403897317",
+          "volume_usd": {
+            "h24": "433527.35716111"
+          },
+          "market_cap_usd": "9669103.11575215"
+        },
+        "relationships": {
+          "top_pools": {
+            "data": [
+              {
+                "id": "solana_78ReVNMLGRWmjtf2HmBoHUe2pRcsctXTTbxJnbhchyze",
+                "type": "pool"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "solana_Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+        "type": "token",
+        "attributes": {
+          "address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+          "name": "NVIDIA xStock",
+          "symbol": "NVDAx",
+          "decimals": 8,
+          "image_url": "https://coin-images.coingecko.com/coins/images/55633/large/Ticker_NVDA__Company_Name_NVIDIA_Corp__size_200x200_2x.png?1746862704",
+          "coingecko_coin_id": "nvidia-xstock",
+          "total_supply": "65362962250702.0",
+          "normalized_total_supply": "653629.62250702",
+          "price_usd": "128.6410392683",
+          "fdv_usd": "84083593.935834",
+          "total_reserve_in_usd": "4022057.01783896010986498024",
+          "volume_usd": {
+            "h24": "2124795.59430572"
+          },
+          "market_cap_usd": "128499761.102552",
+          "launchpad_details": {
+            "graduation_percentage": null,
+            "completed": false,
+            "completed_at": null,
+            "migrated_destination_pool_address": null
+          }
+        },
+        "relationships": {
+          "top_pools": {
+            "data": [
+              {
+                "id": "solana_49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+                "type": "pool"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "type": "token",
+        "attributes": {
+          "address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+          "name": "Bonk",
+          "symbol": "Bonk",
+          "decimals": 5,
+          "image_url": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
+          "coingecko_coin_id": "bonk",
+          "total_supply": "8799425340893599473.0",
+          "normalized_total_supply": "87994253408936.0",
+          "price_usd": "0.000001885629249",
+          "fdv_usd": "165924537.936263",
+          "total_reserve_in_usd": "1260193.75317616400332293534459277468185675620864833264064222158768546667951603591566088398640539766736102256677688529329245849396059648534626828",
+          "volume_usd": {
+            "h24": "144119.523206672"
+          },
+          "market_cap_usd": "165924537.936265"
+        },
+        "relationships": {
+          "top_pools": {
+            "data": [
+              {
+                "id": "solana_5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+                "type": "pool"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "endpoint": "GET /onchain/simple/networks/solana/token_price/{SPYx,GLDx,NVDAx,BONK,unindexed}",
+  "host": "api.coingecko.com",
+  "status": 200,
+  "ok": true,
+  "rateLimitHeaders": {
+    "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+    "cf-cache-status": "EXPIRED",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 13 Dec 2026 12:20:57 GMT"
+  },
+  "body": {
+    "data": {
+      "id": "116b93a8-4a6d-4c91-a243-f1356bb2f5e9",
+      "type": "simple_token_price",
+      "attributes": {
+        "token_prices": {
+          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": "0.00000188562924859605625077635075743031648457843557",
+          "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "128.64103926827601491074558715689204174670823",
+          "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": "716.6156246243093034898243699458031190536494",
+          "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re": "342.4847765517909988364748063100489936643402"
+        },
+        "market_cap_usd": {
+          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": "165924537.93626484",
+          "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "128499761.10255241",
+          "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": "82410423.30378543",
+          "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re": "9669103.115752151"
+        },
+        "h24_volume_usd": {
+          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": "144119.523206672",
+          "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "2124795.59430572",
+          "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": "1291391.26001671",
+          "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re": "433527.35716111"
+        },
+        "total_reserve_in_usd": {
+          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": "1260193.75317616400332293534459277468185675620864833264064222158768546667951603591566088398640539766736102256677688529329245849396059648534626828",
+          "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "4022057.01783896010986498024",
+          "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": "2640083.40460443851317841444",
+          "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re": "956038.45870747235403897317"
+        }
+      }
+    }
+  }
+}

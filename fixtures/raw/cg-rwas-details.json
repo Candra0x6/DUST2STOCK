@@ -1,0 +1,172 @@
+{
+  "matchedCandidateIds": [
+    "alamos-gold-inc",
+    "anglogold-ashanti",
+    "b2gold",
+    "direxion-daily-s-p-500-bull-3x-etf",
+    "franklin-responsibly-sourced-gold-etf",
+    "global-x-s-p-500-covered-call-etf",
+    "gold",
+    "gold-circuit-electronics",
+    "gold-fields-limited",
+    "goldman-sachs",
+    "goldman-sachs-bdc",
+    "graniteshares-2x-long-nvda-daily-etf",
+    "graniteshares-etf-trust-graniteshares-2x-short-nvda-daily-etf",
+    "harmony-gold-mining-company-limited",
+    "invesco-s-p-500-momentum-etf",
+    "ipath-series-b-s-p-500-vix-short-term-futures-etn",
+    "ishares-core-s-p-500-etf",
+    "ishares-gold-trust",
+    "kinross-gold",
+    "krispy-kreme",
+    "laopu-gold",
+    "nvidia",
+    "proshares-short-s-p500",
+    "proshares-ultrapro-short-s-p-500",
+    "proshares-ultrapro-s-p500-etf",
+    "proshares-ultrashort-s-p500",
+    "royal-gold",
+    "spdr-gold-shares",
+    "spdr-s-p-500-etf-trust",
+    "sp-funds-s-p-500-sharia-etf",
+    "state-street-spdr-portfolio-s-p-500-etf",
+    "vaneck-gold-miners-etf",
+    "vanguard-s-p-500-etf",
+    "zijin-gold-international"
+  ],
+  "queriedIds": [
+    "gold",
+    "graniteshares-2x-long-nvda-daily-etf",
+    "graniteshares-etf-trust-graniteshares-2x-short-nvda-daily-etf",
+    "krispy-kreme",
+    "nvidia"
+  ],
+  "details": [
+    {
+      "endpoint": "GET /rwas/gold",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "cf-cache-status": "EXPIRED",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:48 GMT"
+      },
+      "body": {
+        "id": "gold",
+        "symbol": "xau",
+        "name": "Gold",
+        "asset_type": "commodity",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/10481/thumb/logo.png?1774627372",
+          "small": "https://coin-images.coingecko.com/coins/images/10481/small/logo.png?1774627372",
+          "large": "https://coin-images.coingecko.com/coins/images/10481/large/logo.png?1774627372"
+        },
+        "web_slug": "gold",
+        "last_updated": "2026-12-13T12:19:20Z"
+      }
+    },
+    {
+      "endpoint": "GET /rwas/graniteshares-2x-long-nvda-daily-etf",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "cf-cache-status": "EXPIRED",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:50 GMT"
+      },
+      "body": {
+        "id": "graniteshares-2x-long-nvda-daily-etf",
+        "symbol": "nvdl",
+        "name": "GraniteShares 2x Long NVDA Daily ETF",
+        "asset_type": "etf",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/102177315/thumb/NVDL.png?1789117513",
+          "small": "https://coin-images.coingecko.com/coins/images/102177315/small/NVDL.png?1789117513",
+          "large": "https://coin-images.coingecko.com/coins/images/102177315/large/NVDL.png?1789117513"
+        },
+        "web_slug": "graniteshares-2x-long-nvda-daily-etf",
+        "last_updated": null
+      }
+    },
+    {
+      "endpoint": "GET /rwas/graniteshares-etf-trust-graniteshares-2x-short-nvda-daily-etf",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "cf-cache-status": "EXPIRED",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:51 GMT"
+      },
+      "body": {
+        "id": "graniteshares-etf-trust-graniteshares-2x-short-nvda-daily-etf",
+        "symbol": "nvd",
+        "name": "GraniteShares ETF Trust GraniteShares 2x Short NVDA Daily ETF",
+        "asset_type": "etf",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/102177537/thumb/24613960b50aaf8d803d77b0b1bc699b.png?1789118246",
+          "small": "https://coin-images.coingecko.com/coins/images/102177537/small/24613960b50aaf8d803d77b0b1bc699b.png?1789118246",
+          "large": "https://coin-images.coingecko.com/coins/images/102177537/large/24613960b50aaf8d803d77b0b1bc699b.png?1789118246"
+        },
+        "web_slug": "graniteshares-etf-trust-graniteshares-2x-short-nvda-daily-etf",
+        "last_updated": "2026-12-13T12:19:30Z"
+      }
+    },
+    {
+      "endpoint": "GET /rwas/krispy-kreme",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "cf-cache-status": "EXPIRED",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:53 GMT"
+      },
+      "body": {
+        "id": "krispy-kreme",
+        "symbol": "dnut",
+        "name": "Krispy Kreme",
+        "asset_type": "stock",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/102178396/thumb/DNUT.png?1789474290",
+          "small": "https://coin-images.coingecko.com/coins/images/102178396/small/DNUT.png?1789474290",
+          "large": "https://coin-images.coingecko.com/coins/images/102178396/large/DNUT.png?1789474290"
+        },
+        "web_slug": "krispy-kreme",
+        "last_updated": "2026-12-13T12:19:30Z"
+      }
+    },
+    {
+      "endpoint": "GET /rwas/nvidia",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "cf-cache-status": "EXPIRED",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:55 GMT"
+      },
+      "body": {
+        "id": "nvidia",
+        "symbol": "nvda",
+        "name": "Nvidia",
+        "asset_type": "stock",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/102173743/thumb/nvidia-tokenized-bStocks-nvdab.png?1781196662",
+          "small": "https://coin-images.coingecko.com/coins/images/102173743/small/nvidia-tokenized-bStocks-nvdab.png?1781196662",
+          "large": "https://coin-images.coingecko.com/coins/images/102173743/large/nvidia-tokenized-bStocks-nvdab.png?1781196662"
+        },
+        "web_slug": "nvidia",
+        "last_updated": "2026-12-13T12:19:30Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "probedAt": "2026-12-13T12:20:27.045Z",
+  "rpcConfigured": true,
+  "detectedTier": "demo",
+  "probes": [
+    {
+      "endpoint": "GET /ping (demo host)",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate",
+        "cf-cache-status": "BYPASS",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:22 GMT"
+      },
+      "body": {
+        "gecko_says": "(V3) To the Moon!"
+      }
+    },
+    {
+      "endpoint": "GET /ping (pro host)",
+      "host": "pro-api.coingecko.com",
+      "status": 400,
+      "ok": false,
+      "rateLimitHeaders": {
+        "cache-control": "no-cache",
+        "cf-cache-status": "BYPASS",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:23 GMT"
+      },
+      "body": {
+        "timestamp": "2026-12-13T12:20:23.814+00:00",
+        "error_code": 10011,
+        "status": {
+          "error_message": "If you are using Demo API key, please change your root URL  from pro-api.coingecko.com to api.coingecko.com  Please refer here for more details: https://docs.coingecko.com/v3.0.1/reference/introduction"
+        }
+      }
+    },
+    {
+      "endpoint": "GET /onchain/simple/networks/solana/token_price/{SPYx} (demo host)",
+      "host": "api.coingecko.com",
+      "status": 200,
+      "ok": true,
+      "rateLimitHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "cf-cache-status": "EXPIRED",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:25 GMT"
+      },
+      "body": {
+        "data": {
+          "id": "d6655228-7315-45d1-8f53-49ff38345f74",
+          "type": "simple_token_price",
+          "attributes": {
+            "token_prices": {
+              "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": "716.6156246243093034898243699458031190536494"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "GET /onchain/simple/networks/solana/token_price/{SPYx} (pro host)",
+      "host": "pro-api.coingecko.com",
+      "status": 400,
+      "ok": false,
+      "rateLimitHeaders": {
+        "cache-control": "no-cache",
+        "cf-cache-status": "BYPASS",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Sun, 13 Dec 2026 12:20:26 GMT"
+      },
+      "body": {
+        "timestamp": "2026-12-13T12:20:26.866+00:00",
+        "error_code": 10011,
+        "status": {
+          "error_message": "If you are using Demo API key, please change your root URL  from pro-api.coingecko.com to api.coingecko.com  Please refer here for more details: https://docs.coingecko.com/v3.0.1/reference/introduction"
+        }
+      }
+    }
+  ]
+}
