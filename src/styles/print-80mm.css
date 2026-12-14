@@ -1,0 +1,45 @@
+@page {
+  size: 80mm auto;
+  margin: 0;
+}
+
+.print-80mm-shell {
+  width: 80mm;
+  max-width: 80mm;
+  margin: 0 auto;
+  background-color: #ffffff;
+  color: #000000;
+  border-left: 1px dashed #9a9488;
+  border-right: 1px dashed #9a9488;
+}
+
+@media print {
+  html,
+  body {
+    width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-80mm-shell {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    border-left: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+  }
+
+  .print-80mm-cut {
+    border-top: 1px dashed #000000 !important;
+    break-inside: avoid;
+  }
+
+  .print-80mm-block {
+    break-inside: avoid;
+  }
+}
