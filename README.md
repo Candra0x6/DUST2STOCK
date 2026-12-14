@@ -9,7 +9,7 @@
 | **Live App** | https://dust2stock.vercel.app |
 | **80 mm Print View** | https://dust2stock.vercel.app/receipt/print |
 | **Public GitHub Repo** | https://github.com/Candra0x6/DUST2STOCK |
-| **Demo Video (≤ 3 min)** | _Add public YouTube / Loom / X link before submission_ |
+| **Demo Video (≤ 3 min)** | https://youtu.be/tdy9HK3Bsds |
 | **Network & Track** | Solana `mainnet-beta` · Consumer Apps · **Data by Coingecko API** |
 
 ---
