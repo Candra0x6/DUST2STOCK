@@ -1,28 +1,30 @@
-# Dust2Stock — Video Pitch Script & Shot List (T16)
+# Dust2Stock — Short Demo Video Script (7 Segments, ~2:15–2:30 with Live Pauses)
 
-Target length: **2:00–2:45** (under 3 minutes).
-Props: Printed 80 mm receipt from `/receipt/print` + smartphone/browser showing `https://dust2stock.vercel.app`.
+**[0:00 – 0:10] Real Human Problem**
+Meet Dimas. Every week he trades Solana memecoins—and his wallet piles up with dead tokens and tiny dust he never cleans up.
 
----
+**[0:10 – 0:20] One-Sentence Solution**
+We built Dust2Stock: connect your Solana wallet and, in one sweep, turn dead memecoins and dust into tokenized S&P 500 or Gold while reclaiming your SOL rent.
 
-## 1. 60-Second Opening Pitch (Corrected Facts)
+**[0:20 – 0:45] First Physical & Live Demo Moment**
+Watch. Connect at dust2stock.vercel.app, and it prints your Memecoin Graveyard Receipt—just like this paper strip. Hold to confirm. Approve in your wallet... dead tokens burn, liquid dust swaps into SPYx, and the moment Solana confirms, you tear the receipt and claim your Gold SPYx Certificate.
 
-- **[0:00–0:15] Hook (Camera on 80 mm printed receipt):**
-  "CoinGecko's GeckoTerminal research found that **53.2% of all tracked tokens** since mid-2021 traded at least once and are now inactive—leaving Solana wallets cluttered with dead memecoins, tiny dust balances, and locked account rent, about 0.002 SOL in older token accounts."
-- **[0:15–0:30] The Problem & Novelty:**
-  "Existing cleaners only burn dead tokens and charge a fee. **Dust2Stock** combines dead-token cleanup, live dust swaps, and rent reclamation into one confirmed flow—turning wallet clutter into fractional **S&P 500 (SPYx)** on Solana."
-- **[0:30–0:45] CoinGecko Data Layer:**
-  "Powered by the **CoinGecko API**, Dust2Stock scans SPL and Token-2022 accounts, separates liquid dust from confirmed zero-reserve dead tokens using pool reserve data, and protects NFTs, frozen accounts, and valuable holdings from accidental burns."
-- **[0:45–0:60] Action + Physical Tear:**
-  "One hold-to-confirm sweep burns the dead tokens, swaps the liquid dust via Jupiter into **SPYx**, and converts the reclaimed rent into more SPYx—tearing the graveyard receipt the moment the final Solana transaction confirms."
+**[0:45 – 1:00] Sponsor Hook & Differentiation**
+Dust2Stock runs on the CoinGecko API and Solana. Unlike basic cleaners that only burn for a fee, we verify live liquidity with the CoinGecko API and convert wallet clutter straight into tokenized stocks and gold.
 
----
+**[1:00 – 2:15] End-to-End Technical Proof**
+Under the hood, our server scans your SPL and Token-2022 accounts on Solana, then calls CoinGecko API's on-chain liquidity and RWA endpoints—with "Data by Coingecko API" on every screen.
 
-## 2. Demo Shot List (1:00–2:30)
+Tokens split into four safe buckets: liquid dust swaps via Jupiter, confirmed dead tokens require hold-to-confirm, empty accounts close for rent, and NFTs, frozen tokens, wrapped SOL, or holdings over five dollars stay locked in Protected.
 
-1. **Shot 1 (Live URL):** Show `https://dust2stock.vercel.app` (clean browser, `Data by Coingecko API` visible).
-2. **Shot 2 (Connect & Scan):** Connect throwaway wallet → **Scan** → show the 2-column split stage (left: Memecoin Graveyard Receipt with Dead / Swappable / Empty / Protected; right: SPYx / NVDAx / GLDx selector & live Certificate preview).
-3. **Shot 3 (RWA Selector):** Briefly click **NVDAx** and **GLDx** (point out GLDx thin-liquidity indicator), then return to **SPYx** (default).
-4. **Shot 4 (Hold-to-Confirm & WYSIWYS):** Hold **Sweep to SPYx** for 1.5s → show the decoded **"What You Sign Is What You See"** modal (allowlisted programs, `Close → You ✓`) → approve in wallet.
-5. **Shot 5 (Tear & Certificate):** Watch stepper confirm each tx → **simultaneously tear the physical 80 mm paper receipt** as the on-screen receipt tears to reveal the **Gold SPYx Certificate** (showing scaled UI amount + Solscan link).
-6. **Shot 6 (80 mm Print & Close):** Show `/receipt/print` QR code and closing line: *"From memecoin graveyard to fractional S&P 500 in one sweep — Dust2Stock."*
+You can target SPYx, NVDAx, or GLDx—with thin-liquidity warnings on Gold and live Token-2022 scaled balances.
+
+Here are our real Solana mainnet transactions on Solscan: burn and close, empty account close, dust swapped into SPYx, and reclaimed rent buying more SPYx.
+
+All CoinGecko and Jupiter calls stay behind our rate-limited server proxy—zero keys in the browser, backed by 102 automated safety tests.
+
+**[2:15 – 2:45] Why We Win & Ecosystem Connection**
+CoinGecko data shows 53.2 percent of tracked tokens are now inactive, with about 0.002 SOL locked in older accounts. Dust2Stock turns a weekly memecoin cleanup habit into real Solana RWA adoption—driving repeat consumer retention and ongoing CoinGecko API usage long after this hackathon.
+
+**[2:45 – 3:00] Memorable Closing Line**
+Don't leave your wallet in the memecoin graveyard—turn dead coins into S&P 500 at dust2stock.vercel.app. Data by CoinGecko API.
