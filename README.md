@@ -40,7 +40,7 @@ Existing Solana cleaners only burn dead accounts for a fee. **Dust2Stock** unifi
 Connect Wallet (Wallet Standard)
         │
         ▼
-POST /api/scan  ──► Solana RPC (SPL + Token-2022) + CoinGecko API (tokens/multi, <=30/batch)
+POST /api/scan  ──► Solana RPC (SPL + Token-2022) + CoinGecko Pro API (tokens/multi <=50, wallet balances & live PnL)
         │
         ▼
 POST /api/plan  ──► Pure 4-Bucket Classifier (Empty · Swappable · Dead Confirmed · Protected)
@@ -62,13 +62,14 @@ WYSIWYS Review  ──► Wallet Sign & Confirm ──► Receipt Tears Strictly
 
 ## How CoinGecko API is used
 
-All CoinGecko requests execute **strictly server-side** (`src/lib/coingecko/client.ts`, guarded by `import 'server-only'`) using `COINGECKO_API_KEY` from `process.env` with zero client-bundle exposure, per-mint 60-second in-memory caching, and per-IP rate limiting. Every data screen renders the required attribution **`Data by Coingecko API`**.
+All CoinGecko requests execute **strictly server-side** against **CoinGecko Pro API (`https://pro-api.coingecko.com/api/v3`)** (`src/lib/coingecko/client.ts`, guarded by `import 'server-only'`) using `COINGECKO_API_KEY` (`x-cg-pro-api-key`) from `process.env` with zero client-bundle exposure, per-mint 60-second in-memory caching, and per-IP rate limiting. Every data screen renders the required attribution **`Data by Coingecko API`**.
 
-| Purpose | CoinGecko Endpoint | How It Powers Dust2Stock |
+| Purpose | CoinGecko Pro Endpoint (`pro-api.coingecko.com/api/v3`) | How It Powers Dust2Stock |
 |---|---|---|
-| **Token Valuation & Pool Liquidity Classification** | `GET /onchain/networks/solana/tokens/multi/{addresses}` (`x-cg-demo-api-key`, batched `<= 30` mints/call) | Supplies `price_usd`, `coingecko_coin_id`, and `total_reserve_in_usd` for every SPL / Token-2022 mint in the wallet. Separates liquid swappable dust (`$0.25 <= value <= $5.00` and `reserve >= $500`) from confirmed zero-liquidity dead tokens (`total_reserve_in_usd === 0` on a verified HTTP `200`). Protects unpriced tokens that still hold pool liquidity from accidental burns. Falls back to keyless GeckoTerminal on transient upstream errors. |
-| **RWA Destination Market Data (`SPYx`, `NVDAx`, `GLDx`)** | `GET /simple/price?ids=sp500-xstock,gold-xstock,nvidia-xstock&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true`, `GET /rwas/markets`, `GET /rwas/issuers/xstocks-ecosystem` | Powers live USD prices, 24h percentage changes, market caps, and Solana DEX liquidity bars in the destination selector (`GET /api/rwa`), paired with pinned mainnet Token-2022 mint verification. |
-| **Demo-Tier Adaptation (Holdings & PnL)** | Free-tier fallbacks when Analyst+ endpoints return HTTP `401` | Probed via `scripts/probe.ts` (`docs/research/07-coingecko-probe.md`): `/onchain/wallets/{addr}/balances` and `/onchain/wallets/{addr}/pnl` return `401` on the Demo tier. Dust2Stock reads authoritative token accounts from Solana RPC, enriches every mint via CoinGecko `tokens/multi`, and displays an honest `graveyard_estimate` valuation recap without fabricating historical PnL. |
+| **Token Valuation & Pool Liquidity Classification** | `GET /onchain/networks/solana/tokens/multi/{addresses}` (`x-cg-pro-api-key`, batched `<= 50` mints/call) | Supplies `price_usd`, `coingecko_coin_id`, and `total_reserve_in_usd` for every SPL / Token-2022 mint in the wallet. Separates liquid swappable dust (`$0.25 <= value <= $5.00` and `reserve >= $500`) from confirmed zero-liquidity dead tokens (`total_reserve_in_usd === 0` on a verified HTTP `200`). Protects unpriced tokens that still hold pool liquidity from accidental burns. |
+| **Live Wallet Balances Enrichment** | `GET /onchain/wallets/{address}/balances?networks=solana` | Enriches Solana RPC account reads with CoinGecko on-chain wallet pricing, symbols, coin IDs, and pool liquidity reserves while Solana RPC remains authoritative for exact rent lamports, empty accounts, and Token-2022 safety extensions. |
+| **Live Wallet PnL** | `GET /onchain/wallets/{address}/pnl?networks=solana` | Powers real-time **Realized & Unrealized Wallet PnL** directly inside the Graveyard Receipt header (`mode: "coingecko_live"`), surfaced cleanly for any connected Solana wallet. |
+| **RWA Destination Market Data (`SPYx`, `NVDAx`, `GLDx`)** | `GET /rwas/markets?per_page=100&page=1` + `GET /simple/price?ids=sp500-xstock,gold-xstock,nvidia-xstock&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true` | Powers live tokenized S&P 500 (`spdr-s-p-500-etf-trust`), Gold (`spdr-gold-shares`), and NVIDIA (`nvidia`) prices, 24h changes, market caps, and Solana DEX liquidity depth in the destination selector (`GET /api/rwa`), paired with pinned mainnet Token-2022 mint verification. |
 
 > **Data by Coingecko API**
 
@@ -131,7 +132,7 @@ cp .env.example .env.local
 Populate the three server-only environment variables in `.env.local`:
 
 ```bash
-COINGECKO_API_KEY=your_coingecko_demo_api_key
+COINGECKO_API_KEY=your_coingecko_pro_api_key
 JUPITER_API_KEY=your_jupiter_free_api_key
 SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
 ```

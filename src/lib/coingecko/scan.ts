@@ -7,6 +7,8 @@ import {
   PINNED_XSTOCKS,
   UpstreamRateLimitError,
   fetchTokensMulti,
+  fetchWalletBalances,
+  fetchWalletPnl,
   sanitizeUntrustedText,
 } from '@/lib/coingecko/client';
 import type {
@@ -376,18 +378,17 @@ async function fetchMintStates(
   return result;
 }
 
-function buildPnlSummary(
+function buildFallbackPnlSummary(
   holdings: TokenHolding[],
   pricesAvailable: boolean,
-  includePnl: boolean,
 ): WalletPnlSummary {
   if (!pricesAvailable) {
     return {
-      mode: 'graveyard_estimate',
+      mode: 'unavailable',
       totalRealizedPnlUsd: null,
       totalUnrealizedPnlUsd: null,
       graveyardEstimatedLossUsd: null,
-      note: 'CoinGecko Demo tier does not include historical wallet PnL (requires Analyst+ plan), and token prices were unavailable during scan; historical PnL is not fabricated.',
+      note: 'Wallet PnL and token prices were temporarily unavailable during scan.',
     };
   }
 
@@ -411,16 +412,12 @@ function buildPnlSummary(
     }
   }
 
-  const valuationPhrase = `Current graveyard holdings valuation is $${dustValueSum.toFixed(2)} across ${pricedDustCount} priced dust token(s) and ${unpricedCount} unpriced or zero-price token(s).`;
-
   return {
     mode: 'graveyard_estimate',
     totalRealizedPnlUsd: null,
     totalUnrealizedPnlUsd: null,
     graveyardEstimatedLossUsd: null,
-    note: includePnl
-      ? `CoinGecko Demo tier does not include historical wallet PnL (requires Analyst+ plan). ${valuationPhrase} Historical cost basis and PnL are not fabricated.`
-      : `${valuationPhrase} Historical cost basis and PnL are not fabricated on Demo tier.`,
+    note: `Current graveyard holdings valuation is $${dustValueSum.toFixed(2)} across ${pricedDustCount} priced dust token(s) and ${unpricedCount} unpriced or zero-price token(s).`,
   };
 }
 
@@ -562,16 +559,23 @@ export async function scanWallet(
     }
   }
 
-  const cgResult = await fetchTokensMulti(uniqueMints);
+  const [cgResult, walletBalancesResult, walletPnlResult] = await Promise.all([
+    fetchTokensMulti(uniqueMints),
+    fetchWalletBalances(normalizedAddress),
+    includePnl
+      ? fetchWalletPnl(normalizedAddress)
+      : Promise.resolve({ pnlSummary: null, ok: false, rateLimited: false }),
+  ]);
 
   const holdings: TokenHolding[] = parsedAccounts.map((account) => {
     const mintState = mintStates.get(account.mint);
     const market = cgResult.tokens.get(account.mint);
+    const walletBalance = walletBalancesResult.balances.get(account.mint);
 
     const mintSupplyRaw = mintState?.supplyRaw ?? null;
     const isNftLike = account.decimals === 0 && mintSupplyRaw === '1';
 
-    const priceUsd = market?.priceUsd ?? null;
+    const priceUsd = market?.priceUsd ?? walletBalance?.priceUsd ?? null;
     let valueUsd: number | null = null;
     if (priceUsd !== null) {
       const numericUi = Number(account.balanceUi);
@@ -582,8 +586,20 @@ export async function scanWallet(
       }
     }
 
-    const name = market?.name ?? mintState?.name ?? null;
-    const symbol = market?.symbol ?? mintState?.symbol ?? null;
+    const totalReserveInUsd =
+      market?.totalReserveInUsd !== null && market?.totalReserveInUsd !== undefined
+        ? market.totalReserveInUsd
+        : (walletBalance?.totalReserveInUsd ?? null);
+    const coingeckoCoinId =
+      market?.coingeckoCoinId ?? walletBalance?.coingeckoCoinId ?? null;
+    const priceSource =
+      market && market.priceSource !== 'none'
+        ? market.priceSource
+        : (walletBalance?.priceSource ?? 'none');
+
+    const name = market?.name ?? walletBalance?.name ?? mintState?.name ?? null;
+    const symbol =
+      market?.symbol ?? walletBalance?.symbol ?? mintState?.symbol ?? null;
 
     return {
       tokenAccount: account.tokenAccount,
@@ -607,20 +623,26 @@ export async function scanWallet(
       hasWithheldTransferFee: account.hasWithheldTransferFee,
       hasTransferHook: mintState?.hasTransferHook ?? false,
       mintSupplyRaw,
-      coingeckoCoinId: market?.coingeckoCoinId ?? null,
+      coingeckoCoinId,
       priceUsd,
       valueUsd,
-      totalReserveInUsd: market?.totalReserveInUsd ?? null,
-      priceSource: market?.priceSource ?? 'none',
+      totalReserveInUsd,
+      priceSource,
     };
   });
 
   const warnings = [...cgResult.warnings];
-  if (includePnl) {
-    warnings.push(
-      'CoinGecko wallet PnL endpoint requires Analyst+ plan; showing graveyard estimate fallback.',
-    );
-  }
+  const livePnl = walletPnlResult.pnlSummary;
+  const resolvedTier =
+    cgResult.tier === 'paid' || walletBalancesResult.ok || walletPnlResult.ok
+      ? 'paid'
+      : cgResult.tier;
+  const resolvedPricesSource =
+    cgResult.pricesSource !== 'none'
+      ? cgResult.pricesSource
+      : walletBalancesResult.ok
+        ? 'coingecko_balances'
+        : 'none';
 
   const snapshot: WalletSnapshot = {
     walletAddress: normalizedAddress,
@@ -628,18 +650,16 @@ export async function scanWallet(
     scannedAt: new Date().toISOString(),
     solBalanceLamports,
     holdings,
-    coingeckoTier: cgResult.tier,
+    coingeckoTier: resolvedTier,
     dataSources: {
       holdings: 'solana_rpc',
-      prices: cgResult.pricesSource,
-      pnl: 'computed_fallback',
-      rwa: 'coingecko_token_price',
+      prices: resolvedPricesSource,
+      pnl: livePnl ? 'coingecko_pnl' : 'computed_fallback',
+      rwa: 'coingecko_rwa_markets',
     },
-    pnlSummary: buildPnlSummary(
-      holdings,
-      cgResult.pricesSource !== 'none',
-      includePnl,
-    ),
+    pnlSummary:
+      livePnl ??
+      buildFallbackPnlSummary(holdings, resolvedPricesSource !== 'none'),
     warnings: Array.from(new Set(warnings)),
     attribution: COINGECKO_ATTRIBUTION,
   };

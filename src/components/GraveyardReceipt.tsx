@@ -473,6 +473,20 @@ export function GraveyardReceipt({
   onHideDemo,
 }: GraveyardReceiptProps) {
   const pnlNote = snapshot.pnlSummary?.note ?? null;
+  const livePnl =
+    snapshot.pnlSummary?.mode === 'coingecko_live' &&
+    (snapshot.pnlSummary.totalRealizedPnlUsd !== null ||
+      snapshot.pnlSummary.totalUnrealizedPnlUsd !== null)
+      ? snapshot.pnlSummary
+      : null;
+
+  const formatSignedUsd = (value: number | null): string => {
+    if (value === null || !Number.isFinite(value)) {
+      return '—';
+    }
+    const sign = value >= 0 ? '+' : '-';
+    return `${sign}$${Math.abs(value).toFixed(2)}`;
+  };
 
   return (
     <article aria-label="Memecoin Graveyard Receipt" className="relative w-full">
@@ -523,6 +537,40 @@ export function GraveyardReceipt({
               ) : null}
             </div>
           </div>
+
+          {livePnl ? (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xs border border-ink/15 bg-desk/50 px-2.5 py-1.5 text-[10px]">
+              <span className="font-medium uppercase tracking-[0.14em] text-ink-muted">
+                Wallet PnL
+              </span>
+              <div className="flex items-center gap-3 tabular-nums">
+                <span>
+                  <span className="text-ink-muted">Realized </span>
+                  <span
+                    className={
+                      (livePnl.totalRealizedPnlUsd ?? 0) >= 0
+                        ? 'font-semibold text-safe'
+                        : 'font-semibold text-stamp'
+                    }
+                  >
+                    {formatSignedUsd(livePnl.totalRealizedPnlUsd)}
+                  </span>
+                </span>
+                <span>
+                  <span className="text-ink-muted">Unrealized </span>
+                  <span
+                    className={
+                      (livePnl.totalUnrealizedPnlUsd ?? 0) >= 0
+                        ? 'font-semibold text-safe'
+                        : 'font-semibold text-stamp'
+                    }
+                  >
+                    {formatSignedUsd(livePnl.totalUnrealizedPnlUsd)}
+                  </span>
+                </span>
+              </div>
+            </div>
+          ) : null}
         </header>
 
         <div className="mt-4 space-y-4">

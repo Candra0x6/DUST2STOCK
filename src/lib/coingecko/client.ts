@@ -6,6 +6,7 @@ import type {
   PriceSource,
   TargetStockSymbol,
   WalletDataSources,
+  WalletPnlSummary,
 } from '@/lib/sweep/types';
 
 export interface PinnedXstockConfig {
@@ -65,13 +66,14 @@ export const COINGECKO_ATTRIBUTION = 'Data by Coingecko API' as const;
 export const BACKED_RWA_DISCLAIMER =
   'Issued by Backed. Tokenized tracker certificate, not a bank deposit. Not available to US persons. Not investment advice.';
 
-const COINGECKO_DEMO_BASE = 'https://api.coingecko.com/api/v3';
-const GECKOTERMINAL_PUBLIC_BASE = 'https://api.geckoterminal.com/api/v2';
-const TOKENS_MULTI_BATCH_SIZE = 30;
+const COINGECKO_PRO_BASE = 'https://pro-api.coingecko.com/api/v3';
+const TOKENS_MULTI_BATCH_SIZE = 50;
 const TOKEN_CACHE_TTL_MS = 60_000;
 const RWA_CACHE_TTL_MS = 60_000;
+const WALLET_CACHE_TTL_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_TOKEN_CACHE_ENTRIES = 2000;
+const MAX_WALLET_CACHE_ENTRIES = 100;
 
 export class UpstreamRateLimitError extends Error {
   constructor(message: string) {
@@ -100,6 +102,18 @@ export interface FetchTokensMultiResult {
   rateLimited: boolean;
 }
 
+export interface FetchWalletBalancesResult {
+  balances: Map<string, TokenMarketData>;
+  ok: boolean;
+  rateLimited: boolean;
+}
+
+export interface FetchWalletPnlResult {
+  pnlSummary: WalletPnlSummary | null;
+  ok: boolean;
+  rateLimited: boolean;
+}
+
 export interface RwaMarketQuote {
   config: PinnedXstockConfig;
   priceUsd: number | null;
@@ -123,7 +137,13 @@ interface CachedRwaEntry {
   expiresAt: number;
 }
 
+interface CachedWalletPnlEntry {
+  summary: WalletPnlSummary;
+  expiresAt: number;
+}
+
 const tokenCache = new Map<string, CachedTokenEntry>();
+const walletPnlCache = new Map<string, CachedWalletPnlEntry>();
 let rwaCache: CachedRwaEntry | null = null;
 
 const TokenMultiItemSchema = z.object({
@@ -158,6 +178,59 @@ const SimplePriceEntrySchema = z.object({
 });
 
 const SimplePriceResponseSchema = z.record(z.string(), SimplePriceEntrySchema);
+
+const RwaMarketItemSchema = z.object({
+  id: z.string(),
+  symbol: z.string().nullish(),
+  name: z.string().nullish(),
+  tokenized_market_data: z
+    .object({
+      current_price: z.number().nullish(),
+      market_cap: z.number().nullish(),
+      total_volume: z.number().nullish(),
+      price_change_percentage_24h: z.number().nullish(),
+    })
+    .nullish(),
+});
+
+const RwaMarketsResponseSchema = z.array(RwaMarketItemSchema);
+
+const WalletBalanceItemSchema = z.object({
+  network: z.string().optional(),
+  address: z.string(),
+  token_type: z.string().optional(),
+  name: z.string().nullish(),
+  symbol: z.string().nullish(),
+  coingecko_coin_id: z.string().nullish(),
+  price_usd: z.union([z.string(), z.number()]).nullish(),
+  total_reserve_in_usd: z.union([z.string(), z.number()]).nullish(),
+});
+
+const WalletBalancesResponseSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      balances: z.array(WalletBalanceItemSchema).default([]),
+    }),
+  }),
+});
+
+const WalletPnlTokenStatSchema = z.object({
+  network: z.string().optional(),
+  address: z.string().optional(),
+  realized_pnl_usd: z.union([z.string(), z.number()]).nullish(),
+  unrealized_pnl_usd: z.union([z.string(), z.number()]).nullish(),
+});
+
+const WalletPnlResponseSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      total_realized_pnl_usd: z.union([z.string(), z.number()]).nullish(),
+      total_unrealized_pnl_usd: z.union([z.string(), z.number()]).nullish(),
+      total_tokens: z.number().nullish(),
+      token_stats: z.array(WalletPnlTokenStatSchema).optional(),
+    }),
+  }),
+});
 
 export function sanitizeUntrustedText(
   value: string | null | undefined,
@@ -206,9 +279,29 @@ function parseFiniteNumber(value: string | number | null | undefined): number | 
   return num;
 }
 
+function parseSignedFiniteNumber(
+  value: string | number | null | undefined,
+): number | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) {
+    return null;
+  }
+  return num;
+}
+
 function getCoingeckoApiKey(): string | null {
   const key = process.env.COINGECKO_API_KEY?.trim();
   return key && key.length > 0 ? key : null;
+}
+
+function getProHeaders(apiKey: string): Record<string, string> {
+  return {
+    accept: 'application/json',
+    'x-cg-pro-api-key': apiKey,
+  };
 }
 
 function setCachedToken(mint: string, data: TokenMarketData, now: number): void {
@@ -238,10 +331,7 @@ function makeUnverifiedToken(mint: string): TokenMarketData {
   };
 }
 
-function makeOmittedVerifiedToken(
-  mint: string,
-  source: 'coingecko_onchain_tokens' | 'geckoterminal_public',
-): TokenMarketData {
+function makeOmittedVerifiedToken(mint: string): TokenMarketData {
   return {
     mint,
     name: null,
@@ -251,27 +341,25 @@ function makeOmittedVerifiedToken(
     priceUsd: null,
     totalReserveInUsd: 0,
     marketCapUsd: null,
-    priceSource: source,
+    priceSource: 'coingecko_onchain_tokens',
   };
 }
 
-async function fetchTokensMultiBatchFromEndpoint(
+async function fetchTokensMultiBatchFromPro(
   batch: string[],
-  url: string,
-  headers: Record<string, string>,
-  source: 'coingecko_onchain_tokens' | 'geckoterminal_public',
+  apiKey: string,
 ): Promise<{
   ok: boolean;
   status: number;
   records: Map<string, TokenMarketData>;
 }> {
+  const encodedAddresses = encodeURIComponent(batch.join(','));
+  const url = `${COINGECKO_PRO_BASE}/onchain/networks/solana/tokens/multi/${encodedAddresses}`;
+
   try {
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        accept: 'application/json',
-        ...headers,
-      },
+      headers: getProHeaders(apiKey),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cache: 'no-store',
     });
@@ -310,13 +398,13 @@ async function fetchTokensMultiBatchFromEndpoint(
         priceUsd: parseFiniteNumber(attrs.price_usd),
         totalReserveInUsd: parseFiniteNumber(attrs.total_reserve_in_usd),
         marketCapUsd: parseFiniteNumber(attrs.market_cap_usd),
-        priceSource: source,
+        priceSource: 'coingecko_onchain_tokens',
       });
     }
 
     for (const mint of batch) {
       if (!records.has(mint)) {
-        records.set(mint, makeOmittedVerifiedToken(mint, source));
+        records.set(mint, makeOmittedVerifiedToken(mint));
       }
     }
 
@@ -345,11 +433,8 @@ export async function fetchTokensMulti(
   const uncached: string[] = [];
 
   let usedCoingecko = false;
-  let usedGeckoTerminal = false;
   let hadFailure = false;
-  let coingeckoRateLimited = false;
-  let geckoTerminalRateLimited = false;
-  let hadRateLimitFailure = false;
+  let rateLimited = false;
   const warnings: string[] = [];
 
   for (const mint of uniqueMints) {
@@ -358,8 +443,6 @@ export async function fetchTokensMulti(
       tokens.set(mint, cached.data);
       if (cached.data.priceSource === 'coingecko_onchain_tokens') {
         usedCoingecko = true;
-      } else if (cached.data.priceSource === 'geckoterminal_public') {
-        usedGeckoTerminal = true;
       }
     } else {
       uncached.push(mint);
@@ -368,86 +451,52 @@ export async function fetchTokensMulti(
 
   const apiKey = getCoingeckoApiKey();
 
-  for (let i = 0; i < uncached.length; i += TOKENS_MULTI_BATCH_SIZE) {
-    const batch = uncached.slice(i, i + TOKENS_MULTI_BATCH_SIZE);
-    const encodedAddresses = encodeURIComponent(batch.join(','));
-
-    let resolved = false;
-
-    if (apiKey && !coingeckoRateLimited) {
-      const cgUrl = `${COINGECKO_DEMO_BASE}/onchain/networks/solana/tokens/multi/${encodedAddresses}`;
-      const cgResult = await fetchTokensMultiBatchFromEndpoint(
-        batch,
-        cgUrl,
-        { 'x-cg-demo-api-key': apiKey },
-        'coingecko_onchain_tokens',
+  if (!apiKey) {
+    if (uncached.length > 0) {
+      hadFailure = true;
+      warnings.push(
+        'COINGECKO_API_KEY is not configured; affected tokens are held in unknown_protected.',
       );
+      for (const mint of uncached) {
+        tokens.set(mint, makeUnverifiedToken(mint));
+      }
+    }
+  } else {
+    for (let i = 0; i < uncached.length; i += TOKENS_MULTI_BATCH_SIZE) {
+      const batch = uncached.slice(i, i + TOKENS_MULTI_BATCH_SIZE);
+
+      if (rateLimited) {
+        hadFailure = true;
+        for (const mint of batch) {
+          tokens.set(mint, makeUnverifiedToken(mint));
+        }
+        continue;
+      }
+
+      const cgResult = await fetchTokensMultiBatchFromPro(batch, apiKey);
       if (cgResult.ok) {
         usedCoingecko = true;
-        resolved = true;
         const cacheNow = Date.now();
         for (const mint of batch) {
           const entry =
-            cgResult.records.get(mint) ??
-            makeOmittedVerifiedToken(mint, 'coingecko_onchain_tokens');
+            cgResult.records.get(mint) ?? makeOmittedVerifiedToken(mint);
           tokens.set(mint, entry);
           setCachedToken(mint, entry, cacheNow);
         }
       } else if (cgResult.status === 429) {
-        coingeckoRateLimited = true;
+        rateLimited = true;
+        hadFailure = true;
         warnings.push(
-          'CoinGecko tokens/multi rate limited (HTTP 429); fell back to GeckoTerminal public API.',
+          'CoinGecko Pro API rate limit reached (HTTP 429); affected tokens are held in unknown_protected.',
         );
-      } else {
-        warnings.push(
-          `CoinGecko tokens/multi returned HTTP ${cgResult.status}; fell back to GeckoTerminal public API.`,
-        );
-      }
-    } else if (!apiKey) {
-      warnings.push(
-        'COINGECKO_API_KEY is not configured; using GeckoTerminal public API for token price and reserve lookup.',
-      );
-    }
-
-    if (!resolved) {
-      if (!geckoTerminalRateLimited) {
-        const gtUrl = `${GECKOTERMINAL_PUBLIC_BASE}/networks/solana/tokens/multi/${encodedAddresses}`;
-        const gtResult = await fetchTokensMultiBatchFromEndpoint(
-          batch,
-          gtUrl,
-          {},
-          'geckoterminal_public',
-        );
-        if (gtResult.ok) {
-          usedGeckoTerminal = true;
-          resolved = true;
-          const cacheNow = Date.now();
-          for (const mint of batch) {
-            const entry =
-              gtResult.records.get(mint) ??
-              makeOmittedVerifiedToken(mint, 'geckoterminal_public');
-            tokens.set(mint, entry);
-            setCachedToken(mint, entry, cacheNow);
-          }
-        } else if (gtResult.status === 429) {
-          geckoTerminalRateLimited = true;
-          hadRateLimitFailure = true;
-          hadFailure = true;
-          warnings.push(
-            'Token price and pool reserve lookup rate limited (HTTP 429); affected tokens are held in unknown_protected.',
-          );
-        } else {
-          hadFailure = true;
-          warnings.push(
-            'Token price and pool reserve lookup failed for a batch; affected tokens are held in unknown_protected.',
-          );
+        for (const mint of batch) {
+          tokens.set(mint, makeUnverifiedToken(mint));
         }
       } else {
-        hadRateLimitFailure = true;
         hadFailure = true;
-      }
-
-      if (!resolved) {
+        warnings.push(
+          `CoinGecko Pro API tokens/multi returned HTTP ${cgResult.status}; affected tokens are held in unknown_protected.`,
+        );
         for (const mint of batch) {
           tokens.set(mint, makeUnverifiedToken(mint));
         }
@@ -456,24 +505,14 @@ export async function fetchTokensMulti(
   }
 
   let tier: CoingeckoTier = 'unknown';
-  if (usedCoingecko) {
-    tier = 'demo';
-  } else if (usedGeckoTerminal) {
-    tier = 'geckoterminal_fallback';
-  }
-
   let pricesSource: WalletDataSources['prices'] = 'none';
-  if (usedCoingecko) {
-    pricesSource = 'coingecko_tokens_multi';
-  } else if (usedGeckoTerminal) {
-    pricesSource = 'geckoterminal_public';
-  } else if (uniqueMints.length === 0 && apiKey) {
-    tier = 'demo';
+  if (usedCoingecko || (uniqueMints.length === 0 && apiKey)) {
+    tier = 'paid';
     pricesSource = 'coingecko_tokens_multi';
   }
 
   if (hadFailure && warnings.length === 0) {
-    warnings.push('Partial market data failure during wallet scan.');
+    warnings.push('Partial CoinGecko Pro market data failure during wallet scan.');
   }
 
   return {
@@ -481,33 +520,167 @@ export async function fetchTokensMulti(
     tier,
     pricesSource,
     warnings: Array.from(new Set(warnings)),
-    rateLimited: hadRateLimitFailure,
+    rateLimited,
   };
 }
 
-async function fetchSimpleXstockPrices(): Promise<{
+export async function fetchWalletBalances(
+  walletAddress: string,
+): Promise<FetchWalletBalancesResult> {
+  const apiKey = getCoingeckoApiKey();
+  if (!apiKey) {
+    return { balances: new Map(), ok: false, rateLimited: false };
+  }
+
+  const url = `${COINGECKO_PRO_BASE}/onchain/wallets/${encodeURIComponent(walletAddress)}/balances?networks=solana`;
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: getProHeaders(apiKey),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      cache: 'no-store',
+    });
+
+    if (response.status === 429) {
+      return { balances: new Map(), ok: false, rateLimited: true };
+    }
+    if (response.status !== 200) {
+      return { balances: new Map(), ok: false, rateLimited: false };
+    }
+
+    const json: unknown = await response.json();
+    const parsed = WalletBalancesResponseSchema.safeParse(json);
+    if (!parsed.success) {
+      return { balances: new Map(), ok: false, rateLimited: false };
+    }
+
+    const balances = new Map<string, TokenMarketData>();
+    for (const item of parsed.data.data.attributes.balances) {
+      if (item.token_type === 'native') {
+        continue;
+      }
+      balances.set(item.address, {
+        mint: item.address,
+        name: sanitizeUntrustedText(item.name, 40),
+        symbol: sanitizeUntrustedText(item.symbol, 12),
+        logoUri: null,
+        coingeckoCoinId:
+          typeof item.coingecko_coin_id === 'string' &&
+          item.coingecko_coin_id.trim().length > 0
+            ? item.coingecko_coin_id.trim()
+            : null,
+        priceUsd: parseFiniteNumber(item.price_usd),
+        totalReserveInUsd: parseFiniteNumber(item.total_reserve_in_usd),
+        marketCapUsd: null,
+        priceSource: 'coingecko_wallet_balances',
+      });
+    }
+
+    return { balances, ok: true, rateLimited: false };
+  } catch {
+    return { balances: new Map(), ok: false, rateLimited: false };
+  }
+}
+
+export async function fetchWalletPnl(
+  walletAddress: string,
+): Promise<FetchWalletPnlResult> {
+  const now = Date.now();
+  const cached = walletPnlCache.get(walletAddress);
+  if (cached && now < cached.expiresAt) {
+    return { pnlSummary: cached.summary, ok: true, rateLimited: false };
+  }
+
+  const apiKey = getCoingeckoApiKey();
+  if (!apiKey) {
+    return { pnlSummary: null, ok: false, rateLimited: false };
+  }
+
+  const url = `${COINGECKO_PRO_BASE}/onchain/wallets/${encodeURIComponent(walletAddress)}/pnl?networks=solana`;
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: getProHeaders(apiKey),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      cache: 'no-store',
+    });
+
+    if (response.status === 429) {
+      return { pnlSummary: null, ok: false, rateLimited: true };
+    }
+    if (response.status !== 200) {
+      return { pnlSummary: null, ok: false, rateLimited: false };
+    }
+
+    const json: unknown = await response.json();
+    const parsed = WalletPnlResponseSchema.safeParse(json);
+    if (!parsed.success) {
+      return { pnlSummary: null, ok: false, rateLimited: false };
+    }
+
+    const attrs = parsed.data.data.attributes;
+    const realized = parseSignedFiniteNumber(attrs.total_realized_pnl_usd);
+    const unrealized = parseSignedFiniteNumber(attrs.total_unrealized_pnl_usd);
+
+    let negativeLossSum = 0;
+    let hasLoss = false;
+    for (const stat of attrs.token_stats ?? []) {
+      const tokenUnrealized = parseSignedFiniteNumber(stat.unrealized_pnl_usd);
+      if (tokenUnrealized !== null && tokenUnrealized < 0) {
+        negativeLossSum += Math.abs(tokenUnrealized);
+        hasLoss = true;
+      }
+    }
+
+    const formatSigned = (val: number | null): string => {
+      if (val === null) {
+        return 'n/a';
+      }
+      const sign = val >= 0 ? '+' : '-';
+      return `${sign}$${Math.abs(val).toFixed(2)}`;
+    };
+
+    const tokenCount = attrs.total_tokens ?? attrs.token_stats?.length ?? 0;
+    const summary: WalletPnlSummary = {
+      mode: 'coingecko_live',
+      totalRealizedPnlUsd: realized,
+      totalUnrealizedPnlUsd: unrealized,
+      graveyardEstimatedLossUsd: hasLoss ? negativeLossSum : null,
+      note: `Live CoinGecko Pro wallet PnL across ${tokenCount} Solana token(s): Realized ${formatSigned(realized)}, Unrealized ${formatSigned(unrealized)}.`,
+    };
+
+    if (walletPnlCache.size >= MAX_WALLET_CACHE_ENTRIES) {
+      const oldestKey = walletPnlCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        walletPnlCache.delete(oldestKey);
+      }
+    }
+    walletPnlCache.set(walletAddress, {
+      summary,
+      expiresAt: Date.now() + WALLET_CACHE_TTL_MS,
+    });
+
+    return { pnlSummary: summary, ok: true, rateLimited: false };
+  } catch {
+    return { pnlSummary: null, ok: false, rateLimited: false };
+  }
+}
+
+async function fetchSimpleXstockPrices(apiKey: string): Promise<{
   ok: boolean;
   status: number;
   data: Record<string, z.infer<typeof SimplePriceEntrySchema>>;
 }> {
-  const apiKey = getCoingeckoApiKey();
   const ids = PINNED_XSTOCKS.map((item) => item.coingeckoCoinId).join(',');
   const url =
-    `${COINGECKO_DEMO_BASE}/simple/price` +
+    `${COINGECKO_PRO_BASE}/simple/price` +
     `?ids=${encodeURIComponent(ids)}` +
     '&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true';
-
-  const headers: Record<string, string> = {
-    accept: 'application/json',
-  };
-  if (apiKey) {
-    headers['x-cg-demo-api-key'] = apiKey;
-  }
 
   try {
     const response = await fetch(url, {
       method: 'GET',
-      headers,
+      headers: getProHeaders(apiKey),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cache: 'no-store',
     });
@@ -528,21 +701,71 @@ async function fetchSimpleXstockPrices(): Promise<{
   }
 }
 
+async function fetchCoingeckoRwaMarketsCatalog(apiKey: string): Promise<{
+  ok: boolean;
+  status: number;
+  byId: Map<string, z.infer<typeof RwaMarketItemSchema>>;
+}> {
+  const url = `${COINGECKO_PRO_BASE}/rwas/markets?per_page=100&page=1`;
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: getProHeaders(apiKey),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      cache: 'no-store',
+    });
+
+    if (response.status !== 200) {
+      return { ok: false, status: response.status, byId: new Map() };
+    }
+
+    const json: unknown = await response.json();
+    const parsed = RwaMarketsResponseSchema.safeParse(json);
+    if (!parsed.success) {
+      return { ok: false, status: 502, byId: new Map() };
+    }
+
+    const byId = new Map<string, z.infer<typeof RwaMarketItemSchema>>();
+    for (const item of parsed.data) {
+      byId.set(item.id, item);
+    }
+
+    return { ok: true, status: 200, byId };
+  } catch {
+    return { ok: false, status: 502, byId: new Map() };
+  }
+}
+
 export async function fetchRwaMarkets(): Promise<RwaMarketQuote[]> {
   const now = Date.now();
   if (rwaCache && now < rwaCache.expiresAt) {
     return rwaCache.quotes;
   }
 
+  const apiKey = getCoingeckoApiKey();
+  if (!apiKey) {
+    return PINNED_XSTOCKS.map((config) => ({
+      config,
+      priceUsd: null,
+      priceChange24hPct: null,
+      marketCapUsd: null,
+      totalReserveInUsd: null,
+      priceSource: 'unavailable',
+    }));
+  }
+
   const mints = PINNED_XSTOCKS.map((item) => item.mint);
-  const [tokensResult, simpleResult] = await Promise.all([
+  const [tokensResult, simpleResult, rwaCatalogResult] = await Promise.all([
     fetchTokensMulti(mints),
-    fetchSimpleXstockPrices(),
+    fetchSimpleXstockPrices(apiKey),
+    fetchCoingeckoRwaMarketsCatalog(apiKey),
   ]);
 
   const quotes: RwaMarketQuote[] = PINNED_XSTOCKS.map((config) => {
     const onchain = tokensResult.tokens.get(config.mint);
     const simple = simpleResult.data[config.coingeckoCoinId];
+    const rwaMarket = rwaCatalogResult.byId.get(config.coingeckoRwaId);
+    const rwaData = rwaMarket?.tokenized_market_data;
 
     const simplePrice =
       simple?.usd !== undefined &&
@@ -563,23 +786,46 @@ export async function fetchRwaMarkets(): Promise<RwaMarketQuote[]> {
         ? simple.usd_market_cap
         : null;
 
-    const priceUsd = simplePrice ?? onchain?.priceUsd ?? null;
-    const marketCapUsd = simpleMcap ?? onchain?.marketCapUsd ?? null;
+    const rwaPrice =
+      rwaData?.current_price !== undefined &&
+      rwaData.current_price !== null &&
+      Number.isFinite(rwaData.current_price)
+        ? rwaData.current_price
+        : null;
+    const rwaChange =
+      rwaData?.price_change_percentage_24h !== undefined &&
+      rwaData.price_change_percentage_24h !== null &&
+      Number.isFinite(rwaData.price_change_percentage_24h)
+        ? rwaData.price_change_percentage_24h
+        : null;
+    const rwaMcap =
+      rwaData?.market_cap !== undefined &&
+      rwaData.market_cap !== null &&
+      Number.isFinite(rwaData.market_cap)
+        ? rwaData.market_cap
+        : null;
+
+    const priceUsd = simplePrice ?? rwaPrice ?? onchain?.priceUsd ?? null;
+    const priceChange24hPct = simpleChange ?? rwaChange ?? null;
+    const marketCapUsd = simpleMcap ?? rwaMcap ?? onchain?.marketCapUsd ?? null;
     const totalReserveInUsd = onchain?.totalReserveInUsd ?? null;
 
     let priceSource: RwaMarketQuote['priceSource'] = 'unavailable';
     if (priceUsd !== null) {
-      if (onchain?.priceSource === 'coingecko_onchain_tokens' || simplePrice !== null) {
+      if (rwaCatalogResult.ok && rwaData) {
+        priceSource = 'coingecko_rwa_markets';
+      } else if (
+        onchain?.priceSource === 'coingecko_onchain_tokens' ||
+        simplePrice !== null
+      ) {
         priceSource = 'coingecko_onchain_tokens';
-      } else if (onchain?.priceSource === 'geckoterminal_public') {
-        priceSource = 'geckoterminal_public';
       }
     }
 
     return {
       config,
       priceUsd,
-      priceChange24hPct: simpleChange,
+      priceChange24hPct,
       marketCapUsd,
       totalReserveInUsd,
       priceSource,
@@ -587,9 +833,14 @@ export async function fetchRwaMarkets(): Promise<RwaMarketQuote[]> {
   });
 
   const hasAnyPrice = quotes.some((quote) => quote.priceUsd !== null);
-  if (!hasAnyPrice && (tokensResult.rateLimited || simpleResult.status === 429)) {
+  if (
+    !hasAnyPrice &&
+    (tokensResult.rateLimited ||
+      simpleResult.status === 429 ||
+      rwaCatalogResult.status === 429)
+  ) {
     throw new UpstreamRateLimitError(
-      'CoinGecko rate limit reached while fetching RWA market data.',
+      'CoinGecko Pro rate limit reached while fetching RWA market data.',
     );
   }
   if (hasAnyPrice) {
